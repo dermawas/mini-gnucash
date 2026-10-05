@@ -165,7 +165,18 @@ export default function AmountInput({ value, onChangeText, currency = 'IDR', ...
 
         // Rebuilt against the string the field is ABOUT to show, so the caret
         // is already right when the new value arrives back as a prop.
-        const pos = caretAfterDigits(formatAmountInput(next, currency), digitsLeft);
+        const nextShown = formatAmountInput(next, currency);
+        let pos = caretAfterDigits(nextShown, digitsLeft);
+
+        // A digit count cannot tell "39,755|." from "39,755.|": both have five
+        // digits on the left. Reported 2026-10-05: typing a decimal point left
+        // the caret in front of it, so the cents went before the point and the
+        // point could never be used. If the caret was past the point, keep it
+        // past the point.
+        if (cleanAmountInput(text.slice(0, caret), currency).includes('.')) {
+          const point = nextShown.indexOf(formatAmountInput('0.', currency).slice(1));
+          if (point !== -1 && pos <= point) pos = point + 1;
+        }
         platformCaret.current = caret;
         setSelection({ start: pos, end: pos });
         onChangeText(next);

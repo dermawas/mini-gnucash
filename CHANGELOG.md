@@ -55,6 +55,12 @@ Notable changes to mini-gnucash. Format follows
   account the entry touches, before and after, updating as you type. It is not
   hidden by the Accounts screen's "hide balances" switch.
 
+### Fixed
+
+- Amounts with cents, such as US dollars. Typing the decimal point left the
+  cursor in front of it, so the cents went before the point. The cursor now
+  stays after the point.
+
 ### Not built yet
 
 - Creating a new account from the phone.
