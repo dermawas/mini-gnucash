@@ -15,6 +15,12 @@ Notable changes to mini-gnucash. Format follows
   the entry switches to Money in. A card is compared in what you owe. It
   works with one item and one paying account.
 
+### Fixed
+
+- The present balance, and so Fix balance, left out entries dated today until
+  17:59 in Jakarta, because GnuCash stores a day as 10:59 UTC. Today's entries
+  now count from the start of the day (`sql/35_ledger_reads.sql`).
+
 - A second scanner for when Gemini is busy or out of quota. The same pictures
   go to Claude Code on your own server, running on your own Claude
   subscription, reached over your VPN like the ledger. The server allows a
