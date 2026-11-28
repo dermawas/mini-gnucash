@@ -39,7 +39,10 @@
 -- register UI wants more than one of them:
 --
 --   total       every split, including future-dated ones
---   present     splits posted up to now -- what you actually have today
+--   present     splits dated up to today, the date in Jakarta -- what you
+--               actually have today. Compared by date, not by the clock:
+--               GnuCash stores a day as 10:59 UTC (see mgc_neutral_ts), so
+--               `<= now()` left out today's entries until 17:59 WIB.
 --   cleared     splits marked 'c' or 'y' -- what the bank agrees with
 --   reconciled  splits marked 'y' only
 --
@@ -59,7 +62,7 @@ BEGIN
       SELECT sp.account_guid,
              sum(sp.quantity_num::numeric / sp.quantity_denom)                        AS bal_total,
              sum(sp.quantity_num::numeric / sp.quantity_denom)
-               FILTER (WHERE t.post_date <= now())                                    AS bal_present,
+               FILTER (WHERE t.post_date::date <= (now() AT TIME ZONE 'Asia/Jakarta')::date) AS bal_present,
              sum(sp.quantity_num::numeric / sp.quantity_denom)
                FILTER (WHERE sp.reconcile_state IN ('c','y'))                          AS bal_cleared,
              sum(sp.quantity_num::numeric / sp.quantity_denom)
