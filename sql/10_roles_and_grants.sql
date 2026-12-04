@@ -80,9 +80,12 @@ GRANT SELECT                 ON gnclock      TO gnucash_owner;  -- pre-write loc
 -- slots_id_seq") looks unrelated to the INSERT that triggered it.
 GRANT USAGE, SELECT ON SEQUENCE slots_id_seq TO gnucash_owner;
 
--- Deliberately NOT granted:
+-- Deliberately NOT granted here:
 --   DELETE on anything      -- this app never deletes. See 60_set_split_cleared.sql.
 --   UPDATE on transactions  -- this app never edits an existing transaction.
+-- Since 2026-12-04, 47_edit_entry.sql grants gnucash_owner UPDATE on transactions and
+-- DELETE on splits and slots, for mgc_edit_entry only. That function is executable by the
+-- A1's Claude tool (gnucash_mcp) alone, not by the phone's roles; the phone still cannot edit.
 --   UPDATE on accounts      -- it can create accounts, never rename or move one.
 --   anything on prices      -- v1 writes no price rows. See 40_write_rpcs.sql.
 --   anything on versions    -- never touched. That table is GnuCash's own.
