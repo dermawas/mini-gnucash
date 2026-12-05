@@ -8,6 +8,14 @@ Notable changes to mini-gnucash. Format follows
 
 ### Added
 
+- Edit and delete an existing entry from the phone. Tap an entry on Recently
+  added or in an account's register to change its date, description and lines,
+  or to delete it. A delete is saved in a log on the server first and can be
+  put back by hand. An entry with a reconciled split cannot be changed until it
+  is un-reconciled in GnuCash desktop, and the screen says so. Saving an edit
+  writes every line as not cleared. Needs `sql/47_edit_entry.sql` and
+  `sql/49_delete_and_phone_edit.sql` on the server (49 gives the phone's role
+  execute on edit and delete, and nothing else wider). Seno's word, 5 Dec 2026.
 - Fix balance, on the paying account's balance line in Money out and Money
   in. Type the balance your bank app shows, and the difference from the book
   becomes the entry's amount. For when several payments were never entered

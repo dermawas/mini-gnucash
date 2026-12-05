@@ -516,6 +516,92 @@ export async function recordEntry(params: {
   });
 }
 
+export type EntryLine = {
+  split_guid: string;
+  account_guid: string;
+  account_name: string;
+  /** Colon-separated, as the Accounts tab shows it. */
+  account_path: string;
+  account_type: string;
+  commodity: string | null;
+  /** SIGNED, in the ACCOUNT's own currency. Negative means money leaves it. */
+  amount: number;
+  memo: string;
+  /** n, c or y. A save writes every line back as n. */
+  reconcile_state: string;
+};
+
+export type Entry = {
+  tx_guid: string;
+  post_date: string;
+  num: string;
+  description: string;
+  currency: string | null;
+  /** False when mgc_edit_entry and mgc_delete_entry would refuse it. */
+  editable: boolean;
+  /** Plain words for why not, or null. */
+  blocked_reason: string | null;
+  splits: EntryLine[];
+};
+
+/** One whole transaction, for the edit screen. See `sql/49_delete_and_phone_edit.sql`. */
+export function getEntry(txGuid: string) {
+  return callRpc<Entry>('mgc_get_entry', { p_tx_guid: txGuid });
+}
+
+/**
+ * Replace a transaction's date, description and WHOLE set of lines --
+ * `mgc_edit_entry`. The lines follow the same rules as `recordEntry`: signed
+ * amounts, at most one line without an amount to absorb the rest.
+ *
+ * Every line is written back as not cleared, with a new split guid. The same
+ * request id answers 'already_edited' instead of writing twice.
+ *
+ * No in-flight marker here, unlike a new entry: `checkRequest` looks for the
+ * id `mgc_record_entry` stamps, and an edit does not leave that one. The
+ * edit screen keeps its request id for as long as the form is unchanged, so
+ * pressing Save again after a lost answer is safe.
+ */
+export async function editEntry(params: {
+  requestId: string;
+  txGuid: string;
+  splits: EntrySplit[];
+  postDate: string;
+  description: string;
+  num: string;
+}) {
+  return callRpc<{
+    status: 'edited' | 'already_edited';
+    tx_guid: string;
+    date?: string;
+    description?: string;
+  }>('mgc_edit_entry', {
+    p_request_id: params.requestId,
+    p_tx_guid: params.txGuid,
+    p_splits: params.splits,
+    p_post_date: params.postDate,
+    p_description: params.description,
+    p_num: params.num,
+  });
+}
+
+/**
+ * Delete a transaction -- `mgc_delete_entry`. The server saves it whole in
+ * its log first, so it can be put back by hand. The same request id answers
+ * 'already_deleted' instead of failing. Same note on the marker as `editEntry`.
+ */
+export function deleteEntry(params: { requestId: string; txGuid: string }) {
+  return callRpc<{
+    status: 'deleted' | 'already_deleted';
+    tx_guid: string;
+    date?: string;
+    description?: string;
+  }>('mgc_delete_entry', {
+    p_request_id: params.requestId,
+    p_tx_guid: params.txGuid,
+  });
+}
+
 export type AccountsResult =
   | { ok: true; accounts: Account[]; fromCache: false }
   | { ok: true; accounts: Account[]; fromCache: true; cachedAt: string }

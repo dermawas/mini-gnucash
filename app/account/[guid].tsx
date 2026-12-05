@@ -3,17 +3,17 @@
 //
 // One account's register.
 //
-// Read-only, apart from the cleared dot. This app never edits or deletes an
-// existing transaction: corrections belong in GnuCash desktop, where there is
-// an undo and a person looking at the whole book. The screen says so rather
-// than leaving the absence to be discovered.
+// The cleared dot toggles in place. Tapping the rest of a row opens the edit
+// screen (app/edit/[tx].tsx), where an entry can be changed or deleted. That is
+// new since 5 Dec 2026. A reconciled entry opens too, but says it must be
+// un-reconciled in GnuCash desktop first. The register reloads on return.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, FlatList, Pressable, RefreshControl, StyleSheet, ActivityIndicator, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { Icon } from '../../src/components/Icon';
 import { ConnectionBanner } from '../../src/components/ConnectionBanner';
 import { useConnection } from '../../src/store/connectionStore';
@@ -55,6 +55,15 @@ export default function AccountRegister() {
     setLoading(true);
     load().finally(() => setLoading(false));
   }, [load]);
+
+  // Back from the edit screen: reload quietly. Skipped on the first focus.
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focusedOnce.current) void load();
+      focusedOnce.current = true;
+    }, [load]),
+  );
 
   /**
    * Running balance, newest first.
@@ -252,6 +261,12 @@ export default function AccountRegister() {
                   />
                 </Pressable>
 
+                <Pressable
+                  style={styles.rowTap}
+                  onPress={() => router.push(`/edit/${r.tx_guid}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit or delete ${r.description || 'this entry'}`}
+                >
                 <View style={styles.rowMain}>
                   <Text style={styles.rowDesc} numberOfLines={1}>
                     {r.description || '(no description)'}
@@ -279,6 +294,7 @@ export default function AccountRegister() {
                     {maskIfHidden(formatAmount(item.balance, currency, scu), hidden)}
                   </Text>
                 </View>
+                </Pressable>
               </View>
             );
           }}
@@ -337,6 +353,7 @@ const styles = StyleSheet.create({
   },
   dotCleared: { backgroundColor: theme.ink },
   dotReconciled: { backgroundColor: theme.moss, borderColor: theme.moss },
+  rowTap: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   rowMain: { flex: 1, marginRight: 10 },
   rowDesc: { color: theme.ink, fontSize: 14, fontFamily: fonts.sans },
   rowMeta: { color: theme.inkFaint, fontSize: 12, marginTop: 2, fontFamily: fonts.sans },

@@ -16,15 +16,16 @@
 // that should be two lines and a funder is only verifiable if you can see
 // whether both lines are actually there.
 //
-// Read-only, like every other view of an existing transaction. Corrections
-// belong in GnuCash desktop.
+// Tap an entry to edit or delete it (app/edit/[tx].tsx). That is new since
+// 5 Dec 2026; before it, corrections belonged in GnuCash desktop only. The list
+// reloads when you come back, so a change shows straight away.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View, Text, FlatList, Pressable, RefreshControl, StyleSheet, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Icon } from '../src/components/Icon';
 import { ConnectionBanner } from '../src/components/ConnectionBanner';
 import { useConnection } from '../src/store/connectionStore';
@@ -78,6 +79,16 @@ export default function RecentEntriesScreen() {
     load();
   }, [load]);
 
+  // Back from the edit screen: reload without the spinner. Skipped on the
+  // first focus, when the effect above is already loading.
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focusedOnce.current) void load();
+      focusedOnce.current = true;
+    }, [load]),
+  );
+
   const refresh = useCallback(async () => {
     setRefreshing(true);
     await load();
@@ -112,7 +123,12 @@ export default function RecentEntriesScreen() {
     const dated = datedNote(item);
     const currency = item.currency ?? 'IDR';
     return (
-      <View style={styles.row}>
+      <Pressable
+        style={styles.row}
+        onPress={() => router.push(`/edit/${item.tx_guid}`)}
+        accessibilityRole="button"
+        accessibilityLabel={`Edit or delete ${item.description || 'this entry'}`}
+      >
         <View style={styles.rowHead}>
           <View style={styles.rowMain}>
             <Text style={styles.rowDesc} numberOfLines={1}>
@@ -147,7 +163,7 @@ export default function RecentEntriesScreen() {
             </View>
           ))}
         </View>
-      </View>
+      </Pressable>
     );
   }
 

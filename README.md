@@ -25,14 +25,20 @@ can fall out of step.
 - Do the same with a PDF invoice or a saved screenshot, from a file picker
 - Complete a description or a line note from wording your book has used before
 - Mark splits cleared
+- Edit an existing entry (its date, description and lines) or delete it, by
+  tapping it on Recently added or in an account's register. A delete is saved
+  in a log on the server first, so it can be put back by hand. An entry with a
+  reconciled split cannot be changed: un-reconcile it in GnuCash desktop
+  first. Neither can an entry touching a stock, crypto or another currency.
+  Saving an edit writes every line as not cleared.
 
 ## What it will not do
 
 This list is on purpose, not a backlog.
 
-- **Delete, void or edit an existing transaction.** Corrections belong in
-  GnuCash desktop. The only change it makes to an existing row is toggling a
-  split between not cleared and cleared.
+- **Void an existing transaction.** Edit and delete are there (see above),
+  but not for a reconciled entry, nor one that touches a stock, crypto or
+  another currency. Those belong in GnuCash desktop.
 - **Reconcile.** It writes `c` for cleared, never `y` for reconciled. Real
   reconciliation needs a statement balance and belongs on the desktop.
 - **Convert currencies for display.** Every balance is shown in its own
@@ -161,7 +167,8 @@ Run these **in order**, as the `postgres` superuser, against the same database.
 ```bash
 for f in sql/20_helpers.sql sql/30_read_rpcs.sql sql/35_ledger_reads.sql \
          sql/36_recent_entries.sql sql/37_descriptions.sql sql/38_memos.sql \
-         sql/40_transfer.sql sql/46_record_entry.sql sql/50_set_split_cleared.sql; do
+         sql/40_transfer.sql sql/46_record_entry.sql sql/47_edit_entry.sql \
+         sql/49_delete_and_phone_edit.sql sql/50_set_split_cleared.sql; do
   sudo -u postgres psql -v ON_ERROR_STOP=1 -d gnucash_clone -f "$f" || break
 done
 ```
@@ -178,6 +185,8 @@ What each one is for:
 | `38_memos.sql` | Notes used before, to complete a line's note |
 | `40_transfer.sql` | Transfers, including cross currency |
 | `46_record_entry.sql` | One entry: its items, money back, and who paid |
+| `47_edit_entry.sql` | Replace an entry's date, description and lines, with an undo log |
+| `49_delete_and_phone_edit.sql` | Delete an entry (with an undo log), read one entry whole, and let the phone use edit and delete |
 | `50_set_split_cleared.sql` | The cleared flag |
 
 Each file grants `EXECUTE` on its own functions at the end, so a function and
